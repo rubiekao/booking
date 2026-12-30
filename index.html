@@ -51,15 +51,16 @@
   footer { position:fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); background:rgba(247,244,239,.96); border-top:1px solid var(--line); }
   #go, .send { display:block; width:100%; max-width:452px; margin:0 auto; padding:14px; border:0; border-radius:8px; background:var(--primary); color:#fff; font-weight:600; font-size:16px; }
   #go:disabled, .send:disabled { background:#CEC5BC; }
-  #done { text-align:center; padding:32px 20px; }
-  #done .tick { width:56px; height:56px; margin:0 auto 14px; border-radius:50%; border:1.5px solid var(--primary); color:var(--primary); display:grid; place-items:center; font-size:26px; }
-  #done strong { display:block; font-size:22px; margin:8px 0 16px; }
+  #done, #sent { text-align:center; padding:32px 20px; }
+  #done .tick, #sent .tick { width:56px; height:56px; margin:0 auto 14px; border-radius:50%; border:1.5px solid var(--primary); color:var(--primary); display:grid; place-items:center; font-size:26px; }
+  #sent strong { white-space:pre-line; }
+  #done strong, #sent strong { display:block; font-size:22px; margin:8px 0 16px; }
   .item strong { display:block; font-size:18px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line); }
   .item a { display:block; color:var(--primary); font-size:14px; margin-bottom:14px; overflow-wrap:anywhere; }
   .item button { border:1px solid var(--danger); color:var(--danger); background:var(--warnbg); border-radius:8px; padding:9px 16px; font-size:14px; }
   .item button::before, .item .field.warn::before, #msg.error::before { content:""; display:inline-block; width:16px; height:16px; margin-right:6px; vertical-align:-3px; background:var(--danger); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat; }
   .item .field.warn, #msg.error { color:var(--danger); background:var(--warnbg); border-radius:8px; padding:10px 12px; }
-  #again { border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 18px; }
+  #again, #back { border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 18px; }
   .item .field.warn { margin-bottom:12px; }
 </style>
 </head>
@@ -125,6 +126,13 @@
     <p class="gentle">確認信已寄到您的信箱（沒看到的話，找找垃圾郵件匣），記得加到行事曆喔！如果需要改期或取消，盡量提早 24 小時到「我的預約」處理就可以了。</p>
     <p class="note">線上會議的 Google Meet 連結會附在確認信裡。</p>
     <button id="again">再約一個時段</button>
+  </section>
+  <section id="sent" hidden>
+    <div class="tick">✓</div>
+    <div id="sentTitle"></div>
+    <strong id="sentWhat"></strong>
+    <p class="gentle" id="sentText"></p>
+    <button id="back">返回</button>
   </section>
 </main>
 <footer id="bar" hidden><button id="go" disabled>請選擇時間</button></footer>
@@ -204,10 +212,11 @@ function render() {
 function show(view, text) {
   $('form').hidden = $('bar').hidden = view !== 'form';
   $('done').hidden = view !== 'done';
+  $('sent').hidden = view !== 'sent';
   $('mine').hidden = view !== 'mine';
   $('ask').hidden = view !== 'ask';
-  $('tabAsk').classList.toggle('on', view === 'ask');
-  $('tabBook').classList.toggle('on', view !== 'mine' && view !== 'ask');
+  $('tabAsk').classList.toggle('on', view === 'ask' || view === 'sent');
+  $('tabBook').classList.toggle('on', !['mine', 'ask', 'sent'].includes(view));
   $('tabMine').classList.toggle('on', view === 'mine');
   $('msg').classList.remove('error');
   $('msg').hidden = !text;
@@ -314,10 +323,15 @@ $('send').onclick = async () => {
       r.onerror = () => bad(new Error('讀取附件失敗，請重新選擇'));
       r.readAsDataURL(f);
     })));
-    await api(data);
+    const res = await api(data);
     $('files').value = '';
     $('reason').value = $('text').value = '';
-    show('ask', leave ? '請假已登記。' : '聯繫事項已送出。');
+    $('sentTitle').textContent = leave ? '請假已送出' : '聯繫事項已送出';
+    $('sentWhat').textContent = leave ? data.course + '\n' + data.date : '';
+    $('sentText').textContent = leave
+      ? (res.receipt ? '確認信已寄到您的信箱（沒看到的話，找找垃圾郵件匣）。' : '請假已登記，但確認信沒有寄出，請截圖留存這個畫面。') + '老師會在一週內回覆「收到」。請保留您的請假證明，學期中、期末若紀錄有出入，可以拿出來核對。'
+      : '老師會以 Email 回覆您。';
+    show('sent');
     scrollTo(0, 0);
   } catch (e) {
     alert(e.message);
@@ -326,6 +340,7 @@ $('send').onclick = async () => {
   }
 };
 
+$('back').onclick = () => show('ask');
 $('again').onclick = () => { show('empty', '正在查詢空檔…'); load().catch(e => (show('empty', e.message), flagError())); };
 
 (async () => {
