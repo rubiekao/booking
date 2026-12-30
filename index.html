@@ -2,28 +2,100 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>預約 Meeting</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>預約 Meeting｜Prof. Kao</title>
 <style>
-  body { font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 16px; }
-  input, textarea { width: 100%; box-sizing: border-box; padding: 10px; margin: 4px 0 12px; font-size: 16px; }
-  h3 { margin: 16px 0 6px; }
-  button { padding: 10px 14px; margin: 4px; border: 1px solid #06c755; background: #fff; border-radius: 8px; font-size: 16px; }
-  button:disabled { opacity: .4; }
+  :root { color-scheme: light; --ink:#1f2a44; --muted:#6b7285; --bg:#f6f4ef; --card:#fff; --line:#e4e0d6; --accent:#2f6b57; --soft:#e6f0ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  header { background:var(--ink); color:#fff; padding:28px 20px 44px; }
+  header small { letter-spacing:.14em; opacity:.7; font-size:12px; }
+  header h1 { margin:6px 0 10px; font-size:26px; font-family:Georgia,"Songti TC","Noto Serif TC",serif; }
+  header span { display:inline-block; font-size:12px; border:1px solid rgba(255,255,255,.3); border-radius:99px; padding:4px 10px; margin-right:6px; }
+  main { max-width:480px; margin:-24px auto 0; padding:0 14px calc(110px + env(safe-area-inset-bottom)); }
+  section { background:var(--card); border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:0 2px 12px rgba(31,42,68,.07); }
+  h2 { font-size:14px; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  h2 i { font-style:normal; width:22px; height:22px; border-radius:50%; background:var(--soft); color:var(--accent); display:grid; place-items:center; font-size:12px; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .month { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .month button { border:0; background:var(--soft); color:var(--accent); width:34px; height:34px; border-radius:50%; font-size:20px; }
+  .month button:disabled { opacity:.3; }
+  #dates { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+  #dates small { color:var(--muted); font-size:12px; padding:4px 0; }
+  .date { aspect-ratio:1; border:0; background:var(--soft); border-radius:50%; padding:0; font-weight:600; font-variant-numeric:tabular-nums; }
+  .date:disabled { background:none; color:#b9b7b0; font-weight:400; cursor:default; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 14px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:99px; padding:8px 14px; font-size:14px; }
+  .gentle ul { margin:6px 0 0; padding-left:20px; }
+  .field { font-size:13px; color:var(--muted); }
+  .gentle { background:var(--soft); border-radius:12px; padding:14px 16px; font-size:14px; line-height:1.8; text-align:left; margin:0 0 12px; }
+  #times { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .time { border:1px solid var(--line); background:#fff; border-radius:10px; padding:12px 0; font-size:16px; font-variant-numeric:tabular-nums; }
+  .on { background:var(--accent) !important; border-color:var(--accent); color:#fff; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:12px; }
+  input, textarea { display:block; width:100%; margin-top:6px; padding:12px; font:inherit; font-size:16px; color:var(--ink); border:1px solid var(--line); border-radius:10px; background:#fcfbf9; }
+  input:focus, textarea:focus { outline:2px solid var(--accent); border-color:transparent; }
+  .note { text-align:center; color:var(--muted); font-size:13px; line-height:1.7; }
+  footer { position:fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); background:rgba(246,244,239,.95); border-top:1px solid var(--line); }
+  #go { display:block; width:100%; max-width:452px; margin:0 auto; padding:15px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-weight:600; font-size:16px; }
+  #go:disabled { background:#c9c7c0; }
+  #done { text-align:center; padding:32px 20px; }
+  #done .tick { width:60px; height:60px; margin:0 auto 14px; border-radius:50%; background:var(--soft); color:var(--accent); display:grid; place-items:center; font-size:30px; }
+  #done strong { display:block; font-size:22px; margin:8px 0 16px; }
+  #again { border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 18px; }
 </style>
 </head>
 <body>
-<h2>預約 Meeting</h2>
-<label>姓名<input id="name"></label>
-<label>想討論的主題<textarea id="topic" rows="2"></textarea></label>
-<p id="msg">載入中…</p>
-<div id="slots"></div>
+<header>
+  <small>OFFICE HOURS</small>
+  <h1>和 Prof. Kao 約個時間</h1>
+  <span>每次 30 分鐘</span><span>台北時間</span>
+</header>
+<main>
+  <p id="msg" class="note" role="status" style="background:#fff;border-radius:16px;padding:22px;margin:0 0 12px">正在查詢空檔…</p>
+  <div id="form" hidden>
+    <section><h2><i>1</i>選日期</h2><div class="month"><button id="prev" aria-label="上個月">‹</button><b id="monthName"></b><button id="next" aria-label="下個月">›</button></div><div id="dates"></div></section>
+    <section><h2><i>2</i>選時間</h2><div id="times"></div></section>
+    <section><h2><i>3</i>填寫資料</h2>
+      <label>姓名<input id="name" autocomplete="name"></label>
+      <label>系級<input id="dept" placeholder="例如：企管大二"></label>
+      <label>Email（寄送確認與提醒）<input id="email" type="email" autocomplete="email" inputmode="email" placeholder="請填常收信的信箱"></label>
+      <div class="field">會議方式<div class="chips" id="mode"></div></div>
+      <div class="field">想討論的類型<div class="chips" id="kind"></div></div>
+      <label>想討論的內容（選填）<textarea id="topic" rows="3" placeholder="簡單寫下問題，老師可以先準備"></textarea></label>
+      <label>希望老師先看的資料連結（選填）<input id="link" type="url" placeholder="雲端文件連結，記得開啟檢視權限"></label>
+    </section>
+    <div class="gentle"><b>🌿 小提醒</b><ul>
+      <li>會議前兩天會寄 email 提醒，也請自己記得喔</li>
+      <li>請勿爽約；無法出席請提早告知</li>
+      <li>導師時間：同組一人預約即可，並請提醒組員出席</li>
+      <li>改期或取消，請於 24 小時前傳訊息告知老師</li>
+      <li>每人最多同時保留 2 個預約</li>
+    </ul></div>
+  </div>
+  <section id="done" hidden>
+    <div class="tick">✓</div>
+    <div>預約成功</div>
+    <strong id="doneWhen"></strong>
+    <p class="gentle">確認信已寄到你的信箱（沒看到請找垃圾郵件匣），記得加進自己的行事曆。老師期待和你聊聊，需要改期或取消，請在 24 小時前告訴老師喔 🌿</p>
+    <p class="note">線上會議的連結，老師會另外傳給你。</p>
+    <button id="again">再約一個時段</button>
+  </section>
+</main>
+<footer id="bar" hidden><button id="go" disabled>請選擇時間</button></footer>
 
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 const LIFF_ID = '2013491959-I7StOHCs';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyEHtspNZhCcpgRkheSO6GpIbLoYx1P8VR0PgyuH9e3eOcqq2IgZldGzewUKVz74cfi/exec';
 const $ = id => document.getElementById(id);
+const fmt = (t, opt) => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', ...opt });
+const hm = t => fmt(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const full = t => fmt(t, { month: 'numeric', day: 'numeric', weekday: 'short' }) + ' ' + hm(t);
+let slots = [], day = '', month = '', picked = null, busy = false;
+const choice = { mode: '', kind: '' };
+const OPTIONS = { mode: ['實體', '線上'], kind: ['導師時間', '課程問題', '研究／論文', '生涯／升學', '推薦信', '其他'] };
 
 async function api(data) {
   // 用 text/plain 可避開 Apps Script 的跨網域限制
@@ -37,50 +109,104 @@ async function api(data) {
   return out;
 }
 
-const fmt = (t, opt) => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', ...opt });
+const dayKey = t => fmt(t, { year: 'numeric', month: '2-digit', day: '2-digit' });
 
-async function load() {
-  const { slots } = await api({ action: 'slots' });
-  $('slots').textContent = '';
-  let lastDay = '';
-  slots.forEach(start => {
-    const day = fmt(start, { month: 'numeric', day: 'numeric', weekday: 'short' });
-    if (day !== lastDay) {
-      const h = document.createElement('h3');
-      h.textContent = lastDay = day;
-      $('slots').appendChild(h);
-    }
-    const b = document.createElement('button');
-    b.textContent = fmt(start, { hour: '2-digit', minute: '2-digit', hour12: false });
-    b.onclick = () => book(start);
-    $('slots').appendChild(b);
-  });
-  if (!slots.length) $('slots').textContent = '目前沒有可預約的時段';
+function button(cls, html, on, click) {
+  const b = document.createElement('button');
+  b.className = cls + (on ? ' on' : '');
+  b.setAttribute('aria-pressed', on);
+  b.innerHTML = html;
+  b.onclick = click;
+  return b;
 }
 
-async function book(start) {
-  const name = $('name').value.trim();
-  if (!name) { alert('請先填寫姓名'); return; }
-  const when = fmt(start, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-  if (!confirm('確定預約 ' + when + '？')) return;
-  document.querySelectorAll('button').forEach(b => b.disabled = true);
-  try {
-    await api({ action: 'book', start, name, topic: $('topic').value });
-    $('msg').textContent = '預約成功：' + when + '（請截圖留存）';
-  } catch (e) {
-    $('msg').textContent = e.message;
+function renderCalendar() {
+  const open = new Set(slots.map(dayKey));
+  const [y, m] = month.split('-').map(Number);
+  const key = d => dayKey(Date.UTC(y, m - 1, d, 4));   // 台北中午
+  const months = slots.map(t => dayKey(t).slice(0, 7).replace('/', '-'));
+  $('monthName').textContent = y + ' 年 ' + m + ' 月';
+  $('prev').disabled = month <= months[0];
+  $('next').disabled = month >= months[months.length - 1];
+  const cells = [...'日一二三四五六'].map(w => Object.assign(document.createElement('small'), { textContent: w }));
+  for (let i = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); i > 0; i--) cells.push(document.createElement('span'));
+  for (let d = 1; d <= new Date(Date.UTC(y, m, 0)).getUTCDate(); d++) {
+    const k = key(d);
+    const c = button('date', d, k === day, () => { day = k; picked = null; render(); });
+    c.disabled = !open.has(k);
+    cells.push(c);
   }
-  await load().catch(e => $('msg').textContent = e.message);
+  $('dates').replaceChildren(...cells);
 }
+
+function step(n) {
+  const [y, m] = month.split('-').map(Number);
+  month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  renderCalendar();
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+
+function render() {
+  renderCalendar();
+  $('times').replaceChildren(...slots.filter(t => dayKey(t) === day).map(t =>
+    button('time', hm(t), t === picked, () => { picked = t; render(); })));
+  for (const [id, list] of Object.entries(OPTIONS))
+    $(id).replaceChildren(...list.map(v => button('chip', v, choice[id] === v, () => { choice[id] = v; render(); })));
+  $('go').disabled = busy || !picked;
+  $('go').textContent = busy ? '預約中…' : picked ? '確認預約 ' + full(picked) : '請選擇時間';
+}
+
+function show(view, text) {
+  $('form').hidden = $('bar').hidden = view !== 'form';
+  $('done').hidden = view !== 'done';
+  $('msg').hidden = !text;
+  $('msg').textContent = text || '';
+}
+
+async function load(notice) {
+  ({ slots } = await api({ action: 'slots' }));
+  if (!slots.length) return show('empty', '目前兩個月內沒有可預約的時段，請過幾天再來看看。');
+  if (!slots.some(t => dayKey(t) === day)) day = dayKey(slots[0]);
+  month = day.slice(0, 7).replace('/', '-');
+  if (!slots.includes(picked)) picked = null;
+  show('form', notice);
+  render();
+}
+
+$('go').onclick = async () => {
+  const form = { ...choice };
+  for (const id of ['name', 'dept', 'email', 'topic', 'link']) form[id] = $(id).value.trim();
+  const missing = ['name', 'dept', 'email', 'mode', 'kind'].find(id => !form[id] || (id === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(form[id])));
+  if (missing) {
+    alert('請先填寫' + { name: '姓名', dept: '系級', email: '正確的 email', mode: '會議方式', kind: '討論類型' }[missing]);
+    $(missing).scrollIntoView({ block: 'center' });
+    return;
+  }
+  busy = true; render();
+  try {
+    await api({ action: 'book', start: picked, ...form });
+    $('doneWhen').textContent = full(picked);
+    picked = null;
+    show('done');
+    scrollTo(0, 0);
+  } catch (e) {
+    await load(e.message).catch(() => show('form', e.message));
+    scrollTo(0, 0);
+  } finally {
+    busy = false; if (slots.length) render();
+  }
+};
+
+$('again').onclick = () => { show('empty', '正在查詢空檔…'); load().catch(e => show('empty', e.message)); };
 
 (async () => {
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login(); return; }
     await load();
-    $('msg').textContent = '請點選一個時段';
   } catch (e) {
-    $('msg').textContent = e.message;
+    show('empty', e.message);
   }
 })();
 </script>
