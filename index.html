@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>預約 Meeting</title>
+<style>
+  body { font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 16px; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 10px; margin: 4px 0 12px; font-size: 16px; }
+  h3 { margin: 16px 0 6px; }
+  button { padding: 10px 14px; margin: 4px; border: 1px solid #06c755; background: #fff; border-radius: 8px; font-size: 16px; }
+  button:disabled { opacity: .4; }
+</style>
+</head>
+<body>
+<h2>預約 Meeting</h2>
+<label>姓名<input id="name"></label>
+<label>想討論的主題<textarea id="topic" rows="2"></textarea></label>
+<p id="msg">載入中…</p>
+<div id="slots"></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+const LIFF_ID = '2013491959-I7StOHCs';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyEHtspNZhCcpgRkheSO6GpIbLoYx1P8VR0PgyuH9e3eOcqq2IgZldGzewUKVz74cfi/exec';
+const $ = id => document.getElementById(id);
+
+async function api(data) {
+  // 用 text/plain 可避開 Apps Script 的跨網域限制
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ ...data, idToken: liff.getIDToken() })
+  });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error);
+  return out;
+}
+
+const fmt = (t, opt) => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', ...opt });
+
+async function load() {
+  const { slots } = await api({ action: 'slots' });
+  $('slots').textContent = '';
+  let lastDay = '';
+  slots.forEach(start => {
+    const day = fmt(start, { month: 'numeric', day: 'numeric', weekday: 'short' });
+    if (day !== lastDay) {
+      const h = document.createElement('h3');
+      h.textContent = lastDay = day;
+      $('slots').appendChild(h);
+    }
+    const b = document.createElement('button');
+    b.textContent = fmt(start, { hour: '2-digit', minute: '2-digit', hour12: false });
+    b.onclick = () => book(start);
+    $('slots').appendChild(b);
+  });
+  if (!slots.length) $('slots').textContent = '目前沒有可預約的時段';
+}
+
+async function book(start) {
+  const name = $('name').value.trim();
+  if (!name) { alert('請先填寫姓名'); return; }
+  const when = fmt(start, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  if (!confirm('確定預約 ' + when + '？')) return;
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    await api({ action: 'book', start, name, topic: $('topic').value });
+    $('msg').textContent = '預約成功：' + when + '（請截圖留存）';
+  } catch (e) {
+    $('msg').textContent = e.message;
+  }
+  await load().catch(e => $('msg').textContent = e.message);
+}
+
+(async () => {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login(); return; }
+    await load();
+    $('msg').textContent = '請點選一個時段';
+  } catch (e) {
+    $('msg').textContent = e.message;
+  }
+})();
+</script>
+</body>
+</html>
