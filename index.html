@@ -64,7 +64,7 @@
       <div class="field">會議方式<div class="chips" id="mode"></div></div>
       <div class="field">想討論的類型<div class="chips" id="kind"></div></div>
       <label>想討論的內容（選填）<textarea id="topic" rows="3" placeholder="簡單寫下問題，老師可以先準備"></textarea></label>
-      <label>希望老師先看的資料連結（選填）<input id="link" type="url" placeholder="雲端文件連結，記得開啟檢視權限"></label>
+      <p class="field">📎 想請老師先看資料？預約後回覆確認信寄給老師，並註明預約時間。</p>
     </section>
     <div class="gentle"><b>🌿 小提醒</b><ul>
       <li>會議前兩天會寄 email 提醒，也請自己記得喔</li>
@@ -79,7 +79,7 @@
     <div>預約成功</div>
     <strong id="doneWhen"></strong>
     <p class="gentle">確認信已寄到你的信箱（沒看到請找垃圾郵件匣），記得加進自己的行事曆。老師期待和你聊聊，需要改期或取消，請在 24 小時前告訴老師喔 🌿</p>
-    <p class="note">線上會議的連結，老師會另外傳給你。</p>
+    <p class="note">線上會議的 Google Meet 連結會附在確認信裡。</p>
     <button id="again">再約一個時段</button>
   </section>
 </main>
@@ -176,7 +176,7 @@ async function load(notice) {
 
 $('go').onclick = async () => {
   const form = { ...choice };
-  for (const id of ['name', 'dept', 'email', 'topic', 'link']) form[id] = $(id).value.trim();
+  for (const id of ['name', 'dept', 'email', 'topic']) form[id] = $(id).value.trim();
   const missing = ['name', 'dept', 'email', 'mode', 'kind'].find(id => !form[id] || (id === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(form[id])));
   if (missing) {
     alert('請先填寫' + { name: '姓名', dept: '系級', email: '正確的 email', mode: '會議方式', kind: '討論類型' }[missing]);
