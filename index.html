@@ -226,7 +226,7 @@ function show(view, text) {
 const flagError = () => $('msg').classList.add('error');
 async function load(notice) {
   ({ slots } = await api({ action: 'slots' }));
-  if (!slots.length) return show('empty', '目前兩個月內沒有可預約的時段，請過幾天再來看看。');
+  if (!slots.length) return show('empty', '目前半年內沒有可預約的時段，請過幾天再來看看。');
   if (!slots.some(t => dayKey(t) === day)) day = dayKey(slots[0]);
   month = day.slice(0, 7).replace('/', '-');
   if (!slots.includes(picked)) picked = null;
