@@ -43,6 +43,14 @@
   #done { text-align:center; padding:32px 20px; }
   #done .tick { width:60px; height:60px; margin:0 auto 14px; border-radius:50%; background:var(--soft); color:var(--accent); display:grid; place-items:center; font-size:30px; }
   #done strong { display:block; font-size:22px; margin:8px 0 16px; }
+  nav { display:flex; gap:4px; background:var(--card); border-radius:14px; padding:4px; margin-bottom:12px; box-shadow:0 2px 12px rgba(31,42,68,.07); }
+  nav button { flex:1; border:0; background:none; border-radius:10px; padding:11px 0; font-weight:600; color:var(--muted); }
+  .item strong { display:block; font-size:18px; margin-bottom:6px; }
+  .item a { display:block; color:var(--accent); font-size:14px; margin-bottom:10px; overflow-wrap:anywhere; }
+  .item button { border:1px solid #c0564a; color:#c0564a; background:#fff; border-radius:10px; padding:8px 16px; font-size:14px; }
+  select { display:block; width:100%; margin-top:6px; padding:12px; font:inherit; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#fcfbf9; color:var(--ink); }
+  .send { display:block; width:100%; padding:14px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-weight:600; }
+  .send:disabled { background:#c9c7c0; }
   #again { border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 18px; }
 </style>
 </head>
@@ -53,6 +61,7 @@
   <span>每次 30 分鐘</span><span>台北時間</span>
 </header>
 <main>
+  <nav><button id="tabBook" class="on">預約時間</button><button id="tabMine">我的預約</button><button id="tabAsk">請假／私訊</button></nav>
   <p id="msg" class="note" role="status" style="background:#fff;border-radius:16px;padding:22px;margin:0 0 12px">正在查詢空檔…</p>
   <div id="form" hidden>
     <section><h2><i>1</i>選日期</h2><div class="month"><button id="prev" aria-label="上個月">‹</button><b id="monthName"></b><button id="next" aria-label="下個月">›</button></div><div id="dates"></div></section>
@@ -61,24 +70,46 @@
       <label>姓名<input id="name" autocomplete="name"></label>
       <label>系級<input id="dept" placeholder="例如：企管大二"></label>
       <label>Email（寄送確認與提醒）<input id="email" type="email" autocomplete="email" inputmode="email" placeholder="請填常收信的信箱"></label>
+      <div class="field">修哪一門課<div class="chips" id="course"></div></div>
       <div class="field">會議方式<div class="chips" id="mode"></div></div>
       <div class="field">想討論的類型<div class="chips" id="kind"></div></div>
-      <label>想討論的內容（選填）<textarea id="topic" rows="3" placeholder="簡單寫下問題，老師可以先準備"></textarea></label>
+      <label>想討論的內容（選填）<textarea id="topic" rows="3" placeholder="想討論的事；若有同學一起來，請寫姓名"></textarea></label>
       <p class="field">📎 想請老師先看資料？預約後回覆確認信寄給老師，並註明預約時間。</p>
     </section>
     <div class="gentle"><b>🌿 小提醒</b><ul>
       <li>會議前兩天會寄 email 提醒，也請自己記得喔</li>
       <li>請勿爽約；無法出席請提早告知</li>
       <li>導師時間：同組一人預約即可，並請提醒組員出席</li>
-      <li>改期或取消，請於 24 小時前傳訊息告知老師</li>
+      <li>改期或取消，請於 24 小時前到「我的預約」取消</li>
       <li>每人最多同時保留 2 個預約</li>
     </ul></div>
+  </div>
+  <div id="mine" hidden></div>
+  <div id="ask" hidden>
+    <section>
+      <label>要做什麼<select id="askKind"><option>請假</option><option>課堂問題</option><option>上課狀況</option><option>想請教</option><option>其他</option></select></label>
+      <label>姓名<input id="askName" autocomplete="name"></label>
+      <div id="leaveFields">
+        <label>學號<input id="sid"></label>
+        <label>課程<select id="leaveCourse"><option value="">請選擇</option><option>消費者文化</option><option>服務行銷</option></select></label>
+        <label>請假日期<input id="date" type="date"></label>
+        <label>請假原因<textarea id="reason" rows="3"></textarea></label>
+      </div>
+      <div id="msgFields" hidden>
+        <label>系級<input id="askDept" placeholder="例如：企管大二"></label>
+        <label>Email（老師回覆用）<input id="askEmail" type="email" inputmode="email"></label>
+        <label>內容<textarea id="text" rows="5"></textarea></label>
+      </div>
+      <p class="field">📎 有證明或文件，請寄到 rubie.kao77@gmail.com</p>
+      <p class="field" id="replyNote" hidden>✉️ 老師會用 email 回覆你。</p>
+      <button class="send" id="send">送出</button>
+    </section>
   </div>
   <section id="done" hidden>
     <div class="tick">✓</div>
     <div>預約成功</div>
     <strong id="doneWhen"></strong>
-    <p class="gentle">確認信已寄到你的信箱（沒看到請找垃圾郵件匣），記得加進自己的行事曆。老師期待和你聊聊，需要改期或取消，請在 24 小時前告訴老師喔 🌿</p>
+    <p class="gentle">確認信已寄到你的信箱（沒看到請找垃圾郵件匣），記得加進自己的行事曆。老師期待和你聊聊，需要改期或取消，請在 24 小時前到「我的預約」取消喔 🌿</p>
     <p class="note">線上會議的 Google Meet 連結會附在確認信裡。</p>
     <button id="again">再約一個時段</button>
   </section>
@@ -94,8 +125,8 @@ const fmt = (t, opt) => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Ta
 const hm = t => fmt(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const full = t => fmt(t, { month: 'numeric', day: 'numeric', weekday: 'short' }) + ' ' + hm(t);
 let slots = [], day = '', month = '', picked = null, busy = false;
-const choice = { mode: '', kind: '' };
-const OPTIONS = { mode: ['實體', '線上'], kind: ['導師時間', '課程問題', '研究／論文', '生涯／升學', '推薦信', '其他'] };
+const choice = { course: '', mode: '', kind: '' };
+const OPTIONS = { course: ['消費者文化', '服務行銷', '非修課學生'], mode: ['實體', '線上'], kind: ['導師時間', '課程問題', '研究／論文', '生涯／升學', '推薦信', '其他'] };
 
 async function api(data) {
   // 用 text/plain 可避開 Apps Script 的跨網域限制
@@ -160,6 +191,11 @@ function render() {
 function show(view, text) {
   $('form').hidden = $('bar').hidden = view !== 'form';
   $('done').hidden = view !== 'done';
+  $('mine').hidden = view !== 'mine';
+  $('ask').hidden = view !== 'ask';
+  $('tabAsk').classList.toggle('on', view === 'ask');
+  $('tabBook').classList.toggle('on', view !== 'mine' && view !== 'ask');
+  $('tabMine').classList.toggle('on', view === 'mine');
   $('msg').hidden = !text;
   $('msg').textContent = text || '';
 }
@@ -177,9 +213,9 @@ async function load(notice) {
 $('go').onclick = async () => {
   const form = { ...choice };
   for (const id of ['name', 'dept', 'email', 'topic']) form[id] = $(id).value.trim();
-  const missing = ['name', 'dept', 'email', 'mode', 'kind'].find(id => !form[id] || (id === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(form[id])));
+  const missing = ['name', 'dept', 'email', 'course', 'mode', 'kind'].find(id => !form[id] || (id === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(form[id])));
   if (missing) {
-    alert('請先填寫' + { name: '姓名', dept: '系級', email: '正確的 email', mode: '會議方式', kind: '討論類型' }[missing]);
+    alert('請先填寫' + { name: '姓名', dept: '系級', email: '正確的 email', course: '課程', mode: '會議方式', kind: '討論類型' }[missing]);
     $(missing).scrollIntoView({ block: 'center' });
     return;
   }
@@ -198,13 +234,82 @@ $('go').onclick = async () => {
   }
 };
 
+async function loadMine(notice) {
+  show('mine', '查詢中…');
+  const { items } = await api({ action: 'mine' });
+  show('mine', notice || (items.length ? '' : '目前沒有未來的預約。'));
+  $('mine').replaceChildren(...items.map(it => {
+    const box = document.createElement('section');
+    box.className = 'item';
+    box.appendChild(Object.assign(document.createElement('strong'), { textContent: full(it.start) }));
+    if (it.meet) box.appendChild(Object.assign(document.createElement('a'), { href: it.meet, textContent: it.meet }));
+    if (!it.canCancel) {
+      box.appendChild(Object.assign(document.createElement('div'), { className: 'field', textContent: '24 小時內要改期或取消，請直接傳訊息給老師。' }));
+      return box;
+    }
+    const b = Object.assign(document.createElement('button'), { textContent: '取消這個預約' });
+    const why = Object.assign(document.createElement('textarea'), { rows: 2 });
+    const label = Object.assign(document.createElement('label'), { textContent: '取消原因' });
+    label.appendChild(why);
+    box.appendChild(label);
+    b.onclick = async () => {
+      const reason = why.value.trim();
+      if (!reason) { alert('請先填寫取消原因'); why.focus(); return; }
+      if (!confirm('確定取消 ' + full(it.start) + ' 的預約？')) return;
+      b.disabled = true;
+      try { await api({ action: 'cancel', start: it.start, reason }); await loadMine('已取消預約。'); }
+      catch (e) { await loadMine(e.message).catch(() => show('mine', e.message)); }
+    };
+    box.appendChild(b);
+    return box;
+  }));
+}
+
+const openMine = () => loadMine().catch(e => show('mine', e.message));
+const openBook = () => { show('empty', '正在查詢空檔…'); load().catch(e => show('empty', e.message)); };
+$('tabMine').onclick = openMine;
+$('tabBook').onclick = openBook;
+
+const openAsk = () => show('ask');
+$('tabAsk').onclick = openAsk;
+$('askKind').onchange = () => {
+  const leave = $('askKind').value === '請假';
+  $('leaveFields').hidden = !leave;
+  $('msgFields').hidden = leave;
+  $('replyNote').hidden = leave;
+};
+$('send').onclick = async () => {
+  const leave = $('askKind').value === '請假';
+  const map = leave ? { name: 'askName', sid: 'sid', course: 'leaveCourse', date: 'date', reason: 'reason' }
+                    : { name: 'askName', dept: 'askDept', email: 'askEmail', text: 'text' };
+  const data = leave ? { action: 'leave' } : { action: 'contact', kind: $('askKind').value };
+  for (const [key, id] of Object.entries(map)) {
+    data[key] = $(id).value.trim();
+    if (!data[key]) { alert('請填寫所有欄位'); $(id).focus(); return; }
+  }
+  $('send').disabled = true;
+  try {
+    await api(data);
+    $('reason').value = $('text').value = '';
+    show('ask', leave ? '已登記請假。' : '已寄給老師。');
+    scrollTo(0, 0);
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    $('send').disabled = false;
+  }
+};
+
 $('again').onclick = () => { show('empty', '正在查詢空檔…'); load().catch(e => show('empty', e.message)); };
 
 (async () => {
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login(); return; }
-    await load();
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (tab === 'mine') await loadMine();
+    else if (tab === 'ask') openAsk();
+    else await load();
   } catch (e) {
     show('empty', e.message);
   }
