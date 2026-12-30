@@ -101,13 +101,15 @@
       <label>姓名<input id="askName" autocomplete="name"></label>
       <div id="leaveFields">
         <label>學號<input id="sid"></label>
-        <label>課程<select id="leaveCourse"><option value="">請選擇</option><option>消費者行為</option><option>服務行銷</option></select></label>
+        <label>課程<select id="leaveCourse"><option value="">請選擇</option><option>115-2消費者行為</option><option>115-2服務行銷</option></select></label>
+        <label>Email（回覆用）<input id="leaveEmail" type="email" autocomplete="email" inputmode="email"></label>
         <label>請假日期<input id="date" type="date"></label>
         <label>請假原因<textarea id="reason" rows="3"></textarea></label>
         <label>證明文件（選填）<input id="files" type="file" multiple accept="image/*,application/pdf"></label>
         <p class="field">照片或 PDF，最多 3 個、合計 5MB 以內。</p>
       </div>
       <div id="msgFields" hidden>
+        <label>課程<select id="askCourse"><option value="">請選擇</option><option>115-2消費者行為</option><option>115-2服務行銷</option><option>非修課學生</option></select></label>
         <label>系級<input id="askDept" placeholder="例如：企管大二"></label>
         <label>Email（回覆用）<input id="askEmail" type="email" inputmode="email"></label>
         <label>內容<textarea id="text" rows="5"></textarea></label>
@@ -137,7 +139,7 @@ const hm = t => fmt(t, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const full = t => fmt(t, { month: 'numeric', day: 'numeric', weekday: 'short' }) + ' ' + hm(t);
 let slots = [], day = '', month = '', picked = null, busy = false;
 const choice = { course: '', mode: '', kind: '' };
-const OPTIONS = { course: ['消費者行為', '服務行銷', '非修課學生'], mode: ['實體', '線上'], kind: ['導師時間', '課程問題', '研究／論文', '生涯／升學', '推薦信', '其他'] };
+const OPTIONS = { course: ['115-2消費者行為', '115-2服務行銷', '非修課學生'], mode: ['實體', '線上'], kind: ['導師時間', '課程問題', '研究／論文', '生涯／升學', '推薦信', '其他'] };
 
 async function api(data) {
   // 用 text/plain 可避開 Apps Script 的跨網域限制
@@ -294,12 +296,13 @@ $('askKind').onchange = () => {
 };
 $('send').onclick = async () => {
   const leave = $('askKind').value === '請假';
-  const map = leave ? { name: 'askName', sid: 'sid', course: 'leaveCourse', date: 'date', reason: 'reason' }
-                    : { name: 'askName', dept: 'askDept', email: 'askEmail', text: 'text' };
+  const map = leave ? { name: 'askName', sid: 'sid', course: 'leaveCourse', email: 'leaveEmail', date: 'date', reason: 'reason' }
+                    : { name: 'askName', course: 'askCourse', dept: 'askDept', email: 'askEmail', text: 'text' };
   const data = leave ? { action: 'leave' } : { action: 'contact', kind: $('askKind').value };
   for (const [key, id] of Object.entries(map)) {
     data[key] = $(id).value.trim();
     if (!data[key]) { alert('請填寫所有欄位'); $(id).focus(); return; }
+    if (key === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(data[key])) { alert('請填寫正確的 email'); $(id).focus(); return; }
   }
   const picked = leave ? [...$('files').files] : [];
   if (picked.length > 3 || picked.reduce((n, f) => n + f.size, 0) > 5 * 1024 * 1024) { alert('附件最多 3 個、合計 5MB 以內喔'); return; }
